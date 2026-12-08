@@ -17,7 +17,7 @@ public partial class Transaction
 
     public decimal Amount { get; set; }
 
-    public virtual Account? FromAccountNavigation { get; set; } = null!;
+    public virtual Account FromAccountNavigation { get; set; } = null!;
 
-    public virtual Account? ToAccountNavigation { get; set; } = null!;
+    public virtual Account ToAccountNavigation { get; set; } = null!;
 }

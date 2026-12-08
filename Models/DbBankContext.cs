@@ -98,10 +98,7 @@ public partial class DbBankContext : DbContext
                 .HasMaxLength(255)
                 .IsUnicode(false)
                 .HasColumnName("email");
-            entity.Property(e => e.IsActive)
-                .HasMaxLength(1)
-                .IsFixedLength()
-                .HasColumnName("isActive");
+            entity.Property(e => e.IsActive).HasColumnName("isActive");
             entity.Property(e => e.Name)
                 .HasMaxLength(150)
                 .IsUnicode(false)

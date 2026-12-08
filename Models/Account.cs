@@ -15,5 +15,5 @@ public partial class Account
 
     public virtual ICollection<Transaction> TransactionToAccountNavigations { get; set; } = new List<Transaction>();
 
-    public virtual User? UserNavigation { get; set; } = null!;
+    public virtual User UserNavigation { get; set; } = null!;
 }
