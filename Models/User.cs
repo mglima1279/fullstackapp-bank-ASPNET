@@ -17,7 +17,7 @@ public partial class User
 
     public string TransactionPinHash { get; set; } = null!;
 
-    public byte[]? IsActive { get; set; }
+    public bool IsActive { get; set; }
 
     public DateTime? CreatedAt { get; set; }
 
