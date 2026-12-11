@@ -9,7 +9,7 @@ create table "user"(
 	email varchar(255) not null unique,
 	passwordHash varchar(60) not null,
 	transactionPinHash varchar(60) not null,
-	isActive binary,
+	isActive bit not null,
 	createdAt datetime default current_timestamp
 );
 
