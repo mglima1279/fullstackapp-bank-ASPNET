@@ -24,10 +24,14 @@ public class TransactionsController : Controller
     {
         var document = User.FindFirstValue("Document");
 
-        var transactions = await _context.Transactions.Where(
-            t=>t.FromAccountNavigation.UserNavigation.Document == document ||
-            t.ToAccountNavigation.UserNavigation.Document == document)
-            .ToListAsync();
+        var transactions = await _context.Transactions
+        .Include(t => t.FromAccountNavigation)
+            .ThenInclude(a => a.UserNavigation)
+        .Include(t => t.ToAccountNavigation)
+            .ThenInclude(a => a.UserNavigation)
+        .Where(t => t.FromAccountNavigation.UserNavigation.Document == document ||
+                    t.ToAccountNavigation.UserNavigation.Document == document)
+        .ToListAsync();
 
         var publicTransactions = new List<PublicTransactionDTO>();
 
