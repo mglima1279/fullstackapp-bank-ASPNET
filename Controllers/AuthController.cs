@@ -106,7 +106,6 @@ public class AuthController : Controller
         };
 
         _context.Users.Add(NewUser);
-        await _context.SaveChangesAsync();
 
         var NewAccount = new Account
         {

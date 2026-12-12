@@ -24,33 +24,82 @@ public class TransactionsController : Controller
     {
         var document = User.FindFirstValue("Document");
 
-        var transactions = await _context.Transactions
-        .Include(t => t.FromAccountNavigation)
-            .ThenInclude(a => a.UserNavigation)
-        .Include(t => t.ToAccountNavigation)
-            .ThenInclude(a => a.UserNavigation)
+        var publicTransactions = await _context.Transactions
+        .AsNoTracking()
         .Where(t => t.FromAccountNavigation.UserNavigation.Document == document ||
                     t.ToAccountNavigation.UserNavigation.Document == document)
+        .Select(t => new PublicTransactionDTO
+        {
+            Id = t.Id,
+            Amount = t.Amount,
+            Description = t.Description,
+            CreatedAt = t.CreatedAt,
+            Nature = t.FromAccountNavigation.UserNavigation.Document == document
+                ? TransactionType.Debit
+                : TransactionType.Credit
+        })
         .ToListAsync();
 
-        var publicTransactions = new List<PublicTransactionDTO>();
+        return View(publicTransactions);
+    }
 
-        foreach (var t in transactions)
+    [HttpGet]
+    public IActionResult Create()
+    {
+        return View();
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(TransactionDTO model)
+    {
+        int userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier));
+
+        Account userAccount = await _context.Accounts.FirstOrDefaultAsync(a=>a.Id == userId);
+
+        if (userAccount.Balance <= model.Amount)
         {
-            var newPublicTransaction = new PublicTransactionDTO { 
-                Amount = t.Amount,
-                Description = t.Description,
-                CreatedAt = t.CreatedAt
-            };
-
-            //if authenticated user is the FromAccount them the transaction type is debit else its credit
-            newPublicTransaction.Nature = t.FromAccountNavigation.UserNavigation.Document == document
-            ? TransactionType.Debit
-            : TransactionType.Credit;
-
-            publicTransactions.Add(newPublicTransaction);
+            ModelState.AddModelError("", "Insufficient Balance");
+            return View(model);
         }
 
-        return View(publicTransactions);
+        if (model.ToAccount == User.FindFirstValue("Document") ||
+           model.ToAccount == User.FindFirstValue("Email"))
+        {
+            ModelState.AddModelError("", "Chave Inválida");
+            return View(model);
+        }
+
+        Account? receivingAccount = await _context.Accounts
+            .Include(a => a.UserNavigation)
+            .FirstOrDefaultAsync(a => a.UserNavigation.Document == model.ToAccount ||
+                                 a.UserNavigation.Email == model.ToAccount);
+
+        if(receivingAccount == null)
+        {
+            ModelState.AddModelError("", "Chave Inválida");
+            return View(model);
+        }
+
+        Transaction transaction = new Transaction
+        {
+            FromAccount = userId,
+            ToAccount = receivingAccount.UserNavigation.Id,
+            Description = model.Description,
+            CreatedAt = DateTime.UtcNow,
+            Amount = model.Amount
+        };
+
+        _context.Transactions.Add(transaction);
+
+        userAccount.Balance -= model.Amount;
+        _context.Update(userAccount);
+
+        receivingAccount.Balance += model.Amount;
+        _context.Update(receivingAccount);
+
+        await _context.SaveChangesAsync();
+
+        return RedirectToAction("Details", new { id = transaction.Id });
     }
 }
