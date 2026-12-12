@@ -34,8 +34,6 @@ public class AuthController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginDTO model)
     {
-        if (!ModelState.IsValid) return View(model);
-
         var existingUser = await _context.Users
             .FirstOrDefaultAsync(u => u.Document == model.Username || u.Email == model.Username);
 
