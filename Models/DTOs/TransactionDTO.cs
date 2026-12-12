@@ -8,7 +8,7 @@ public class TransactionDTO
     public required string ToAccount { get; set; }
 
     [Required, Range(0, 99999999)]
-    public decimal? Amount { get; set; }
+    public decimal Amount { get; set; }
 
     [Required]
     public required string Description { get; set; } = null!;
